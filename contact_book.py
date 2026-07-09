@@ -36,8 +36,9 @@ def show_menu():
     print("3. Search Contact")
     print("4. Update Contact")
     print("5. Delete Contact")
-    print("6. Exit")
-    print("========================")   
+    print("6. Export Contacts")
+    print("7. Exit")
+    print("========================")
 
 def add_contact(contacts):
     """Adds a new contact to the contacts dictionary and saves it."""
@@ -187,7 +188,22 @@ def delete_contact(contacts):
         save_contacts(contacts)
         print(f"Contact '{name}' deleted successfully.")
     else:
-        print("Delete cancelled.")         
+        print("Delete cancelled.") 
+
+def export_contacts(contacts):
+    """Exports all contacts to a backup JSON file."""
+    print("\n--- Export Contacts ---")
+    
+    # Check if there are any contacts to export
+    if not contacts:
+        print("No contacts to export.")
+        return
+    
+    # Write all contacts to backup file
+    with open("contacts_backup.json", "w") as file:
+        json.dump(contacts, file, indent=4)
+    
+    print(f"Successfully exported {len(contacts)} contact(s) to contacts_backup.json")                
 
 def main():
     """Main function that runs the contact book app."""
@@ -212,10 +228,12 @@ def main():
         elif choice == "5":
              delete_contact(contacts)
         elif choice == "6":
-            print("Goodbye!")
+            export_contacts(contacts)
+        elif choice == "7":
+            print("Goodbye")
             break
         else:
-            print("Invalid choice. Please enter a number between 1 and 6.")
+            print("Invalid choice. Please enter a number between 1 and 7.")    
 
 
 # This line means — only run main() if this file is run directly
