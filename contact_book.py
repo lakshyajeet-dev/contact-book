@@ -7,13 +7,20 @@ CONTACTS_FILE = "contacts.json"
 
 def load_contacts():
     """Loads contacts from the JSON file. Returns empty dict if file doesn't exist or is empty."""
-    if os.path.exists(CONTACTS_FILE):
+    try:
         with open(CONTACTS_FILE, "r") as file:
-            content = file.read().strip()   # read the file content
-            if content:                      # if file has something in it
-                return json.loads(content)   # parse and return it
-            return {}                        # if file is empty return empty dict
-    return {}
+            content = file.read().strip()
+            if content:
+                return json.loads(content)
+            return {}
+    except FileNotFoundError:
+        return {}
+    except json.JSONDecodeError:
+        print("Warning: contacts file was corrupted. Starting fresh.")
+        return {}
+    except PermissionError:
+        print("Error: No permission to read contacts file.")
+        return {}
 
 
 def save_contacts(contacts):
@@ -44,8 +51,19 @@ def add_contact(contacts):
         print(f"Contact '{name}' already exists.")
         return
     
-    phone = input("Enter phone number: ").strip()
-    email = input("Enter email: ").strip().lower()
+    while True:
+        phone = input("Enter phone number (10 digits): ").strip()
+        if phone.isdigit() and len(phone) == 10:
+            break
+        else:
+            print("Invalid Phone Number. Please enter exactly 10 digits")
+    
+    while True:
+          email = input("Enter email: ").strip().lower()
+          if "@" in email and "." in email:
+              break
+          else:
+              print("Invalid Email. Please enter valid email.")
     
     # Store contact as a dictionary inside contacts
     contacts[name] = {
@@ -60,6 +78,7 @@ def add_contact(contacts):
 def view_contacts(contacts):
     """Displays all saved contacts."""
     print("\n--- All Contacts ---")
+    print(f"Total Contacts: {len(contacts)}")
     
     # Check if there are any contacts
     if not contacts:
@@ -67,27 +86,36 @@ def view_contacts(contacts):
         return
     
     # Loop through every contact and print details
-    for name, details in contacts.items():
+    for name in sorted(contacts):
+        details = contacts[name]
         print(f"\nName  : {name}")
         print(f"Phone : {details['phone']}")
         print(f"Email : {details['email']}")
         print("-" * 30)     
 
 def search_contact(contacts):
-    """Searches for a contact by name."""
+    """Searches for contacts by partial name match."""
     print("\n--- Search Contact ---")
     
-    # Get search name from user
-    name = input("Enter name to search: ").strip().title()
+    # Get search query from user
+    query = input("Enter name to search: ").strip().lower()
     
-    # Check if contact exists
-    if name in contacts:
-        print(f"\nContact found!")
-        print(f"Name  : {name}")
-        print(f"Phone : {contacts[name]['phone']}")
-        print(f"Email : {contacts[name]['email']}")
+    # Find all contacts where query matches part of the name
+    results = []
+    for name in contacts:
+        if query in name.lower():
+            results.append(name)
+    
+    # Show results
+    if results:
+        print(f"\n{len(results)} contact(s) found:")
+        for name in results:
+            print(f"\nName  : {name}")
+            print(f"Phone : {contacts[name]['phone']}")
+            print(f"Email : {contacts[name]['email']}")
+            print("-" * 30)
     else:
-        print(f"No contact found with name '{name}'.")
+        print(f"No contacts found matching '{query}'.")
 
 def update_contact(contacts):
     """Updates phone or email of an existing contact."""
@@ -124,9 +152,14 @@ def update_contact(contacts):
         print("Invalid choice.")
         return
     
-    # Save updated contacts
-    save_contacts(contacts)
-    print(f"Contact '{name}' updated successfully.")   
+    # Ask for confirmation before saving
+    confirm = input("\nSave changes? (yes/no): ").strip().lower()
+
+    if confirm == "yes":
+        save_contacts(contacts)
+        print(f"Contact '{name}' updated successfully.")
+    else:
+        print("Update cancelled. No changes saved.")  
 
 def delete_contact(contacts):
     """Deletes a contact from the contacts dictionary."""
